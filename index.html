@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Индустрия • Инновация • Инфрақұрылым | Интерактивті 3D</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            background: #000;
+        }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: white;
+            text-shadow: 0 0 30px rgba(0,160,255,0.8);
+            pointer-events: none;
+            z-index: 10;
+        }
+        #info h1 {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+            letter-spacing: 6px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #ffaa00, #00ccff, #00ffaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        #info p {
+            font-size: 1.1rem;
+            margin-top: 0;
+            opacity: 0.9;
+            color: #aaddff;
+        }
+        #controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 30;
+            background: rgba(5, 15, 30, 0.8);
+            padding: 15px 30px;
+            border-radius: 60px;
+            backdrop-filter: blur(15px);
+            border: 1px solid #3a9cff;
+            box-shadow: 0 0 50px rgba(0,100,255,0.3);
+        }
+        .btn {
+            background: linear-gradient(135deg, #0a1f3a, #001830);
+            color: #d0e8ff;
+            border: 1.5px solid #2a8cff;
+            padding: 14px 32px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .btn:hover {
+            transform: scale(1.08);
+            box-shadow: 0 0 40px currentColor;
+        }
+        .btn.industry { border-color: #3a9cff; }
+        .btn.industry:hover { background: #1a4a8a; color: #fff; box-shadow: 0 0 40px #3a9cff; }
+        .btn.innovation { border-color: #ffaa00; color: #ffe6b3; }
+        .btn.innovation:hover { background: #7a4a00; box-shadow: 0 0 40px #ffaa00; }
+        .btn.infra { border-color: #00cc88; color: #ccffdd; }
+        .btn.infra:hover { background: #006644; box-shadow: 0 0 40px #00cc88; }
+        
+        #status {
+            position: absolute;
+            bottom: 110px;
+            left: 20px;
+            color: #aaccff;
+            background: rgba(0,0,0,0.4);
+            padding: 8px 20px;
+            border-radius: 30px;
+            backdrop-filter: blur(5px);
+            border-left: 4px solid #00aaff;
+            pointer-events: none;
+            z-index: 20;
+        }
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 2rem;
+            z-index: 5;
+            transition: opacity 1s;
+            pointer-events: none;
+        }
+        @media (max-width: 700px) {
+            .btn { padding: 10px 18px; font-size: 1rem; }
+            #info h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">🏭 ЖҮКТЕЛУДЕ...</div>
+    <div id="info">
+        <h1>ИНДУСТРИЯ • ИННОВАЦИЯ • ИНФРАҚҰРЫЛЫМ</h1>
+      
+    </div>
+    
+    <div id="controls">
+        <button class="btn industry" id="show-industry">🏭 ИНДУСТРИЯ</button>
+        <button class="btn innovation" id="show-innovation">✨ ИННОВАЦИЯ</button>
+        <button class="btn infra" id="show-infra">🛣️ ИНФРАҚҰРЫЛЫМ</button>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+        
+        // --- Настройка сцены ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050518);
+        scene.fog = new THREE.FogExp2(0x050518, 0.0025);
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(30, 22, 45);
+        camera.lookAt(0, 5, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+        
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+        
+        // --- Управление ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.5;
+        controls.enableZoom = true;
+        controls.target.set(0, 6, 0);
+        controls.maxPolarAngle = Math.PI / 2.2;
+        
+        // --- Освещение ---
+        scene.add(new THREE.AmbientLight(0x404c66, 0.5));
+        const sun = new THREE.DirectionalLight(0xfff5e0, 1.5);
+        sun.position.set(20, 35, 15);
+        sun.castShadow = true;
+        sun.receiveShadow = true;
+        sun.shadow.mapSize.width = 2048;
+        sun.shadow.mapSize.height = 2048;
+        const d = 35;
+        sun.shadow.camera.left = -d;
+        sun.shadow.camera.right = d;
+        sun.shadow.camera.top = d;
+        sun.shadow.camera.bottom = -d;
+        sun.shadow.camera.near = 1;
+        sun.shadow.camera.far = 70;
+        scene.add(sun);
+        
+        const fill1 = new THREE.PointLight(0x4477dd, 0.8);
+        fill1.position.set(-15, 15, 20);
+        scene.add(fill1);
+        const fill2 = new THREE.PointLight(0xffaa66, 0.6);
+        fill2.position.set(20, 10, -20);
+        scene.add(fill2);
+        
+        // --- Земля ---
+        const groundGeo = new THREE.CircleGeometry(60, 32);
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x142435, roughness: 0.8, metalness: 0.05 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.1;
+        ground.receiveShadow = true;
+        scene.add(ground);
+        
+        const grid = new THREE.GridHelper(120, 40, 0x3388ff, 0x224466);
+        grid.position.y = 0.01;
+        scene.add(grid);
+        
+        // --- Функция меток ---
+        function createLabel(text, color = '#88ccff', size = '16px') {
+            const div = document.createElement('div');
+            div.textContent = text;
+            div.style.color = '#fff';
+            div.style.fontSize = size;
+            div.style.fontWeight = 'bold';
+            div.style.textShadow = `0 0 15px ${color}`;
+            div.style.padding = '6px 16px';
+            div.style.borderRadius = '30px';
+            div.style.background = 'rgba(10,20,40,0.8)';
+            div.style.border = `1.5px solid ${color}`;
+            div.style.backdropFilter = 'blur(5px)';
+            div.style.pointerEvents = 'none';
+            return new CSS2DObject(div);
+        }
+        
+        // --- Группы для анимации появления ---
+        const industryGroup = new THREE.Group();
+        const innovationGroup = new THREE.Group();
+        const infraGroup = new THREE.Group();
+        
+        // Изначально скрыты
+        industryGroup.visible = false;
+        innovationGroup.visible = false;
+        infraGroup.visible = false;
+        
+        scene.add(industryGroup);
+        scene.add(innovationGroup);
+        scene.add(infraGroup);
+        
+        // --- 1. ИНДУСТРИЯ (ЗАВОД) ---
+        // Главное здание
+        const mainBase = new THREE.Mesh(new THREE.BoxGeometry(14, 1.5, 18), new THREE.MeshStandardMaterial({ color: 0x3a4a6e, roughness: 0.5 }));
+        mainBase.position.y = 0.75;
+        mainBase.castShadow = true;
+        mainBase.receiveShadow = true;
+        industryGroup.add(mainBase);
+        
+        const mainBlock = new THREE.Mesh(new THREE.BoxGeometry(12, 9, 16), new THREE.MeshStandardMaterial({ color: 0x5a7a9c, roughness: 0.3, metalness: 0.1 }));
+        mainBlock.position.y = 6.0;
+        mainBlock.castShadow = true;
+        mainBlock.receiveShadow = true;
+        industryGroup.add(mainBlock);
+        
+        // Стекло
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(10, 7, 0.5), new THREE.MeshStandardMaterial({ color: 0xaaccff, transparent: true, opacity: 0.6, roughness: 0.1 }));
+        glass.position.set(0, 6.5, 8.01);
+        glass.castShadow = true;
+        industryGroup.add(glass);
+        
+        // Крыша
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(8, 2.5, 4), new THREE.MeshStandardMaterial({ color: 0x7a9abb, roughness: 0.6 }));
+        roof.position.y = 11.5;
+        roof.rotation.y = Math.PI/4;
+        roof.castShadow = true;
+        industryGroup.add(roof);
+        
+        // Трубы
+        const chimney1 = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 7), new THREE.MeshStandardMaterial({ color: 0x8a8a9a, roughness: 0.7 }));
+        chimney1.position.set(5, 4.5, -5);
+        chimney1.castShadow = true;
+        chimney1.receiveShadow = true;
+        industryGroup.add(chimney1);
+        
+        const chimney2 = chimney1.clone();
+        chimney2.position.set(-4, 3.8, -6);
+        chimney2.scale.set(0.9, 0.8, 0.9);
+        industryGroup.add(chimney2);
+        
+        // Метка
+        const indLabel = createLabel('🏭 ИНДУСТРИЯ ЗАУЫТЫ', '#3a9cff', '20px');
+        indLabel.position.set(0, 16, 0);
+        industryGroup.add(indLabel);
+        
+        // --- 2. ИННОВАЦИЯ (СФЕРЫ, КУБЫ, СВЕТ) ---
+        const sphereMat = new THREE.MeshStandardMaterial({ color: 0xffaa33, roughness: 0.2, emissive: new THREE.Color(0x442200) });
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0x44aaff, roughness: 0.3, metalness: 0.8 });
+        
+        function createOrb(x, z, scale = 1.0) {
+            const g = new THREE.Group();
+            const s = new THREE.Mesh(new THREE.SphereGeometry(1.4 * scale, 32), sphereMat);
+            s.castShadow = true;
+            g.add(s);
+            const r1 = new THREE.Mesh(new THREE.TorusGeometry(2.0 * scale, 0.08, 16, 64), ringMat);
+            r1.rotation.x = Math.PI/2;
+            r1.rotation.z = 0.5;
+            r1.castShadow = true;
+            g.add(r1);
+            const r2 = r1.clone();
+            r2.rotation.z = -0.6;
+            r2.rotation.x = 0.8;
+            g.add(r2);
+            g.position.set(x, 2.5 * scale, z);
+            return g;
+        }
+        
+        innovationGroup.add(createOrb(-10, 6, 1.0));
+        innovationGroup.add(createOrb(11, -5, 0.9));
+        innovationGroup.add(createOrb(8, 10, 0.8));
+        innovationGroup.add(createOrb(-12, -6, 1.1));
+        
+        // Парящие кубы
+        const cubes = new THREE.Group();
+        for (let i = 0; i < 6; i++) {
+            const c = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 1.0), new THREE.MeshStandardMaterial({ color: 0x77aaff, emissive: new THREE.Color(0x113366), transparent: true }));
+            c.position.set(Math.sin(i)*3.5, 2.0 + i*0.7, Math.cos(i*2)*3.5);
+            c.castShadow = true;
+            cubes.add(c);
+        }
+        cubes.position.set(-6, 1, -8);
+        innovationGroup.add(cubes);
+        
+        const innovLabel = createLabel('✨ ИННОВАЦИЯ ХАБЫ', '#ffaa00', '20px');
+        innovLabel.position.set(-3, 8, 12);
+        innovationGroup.add(innovLabel);
+        
+        // Свет для инноваций
+        const innovLight = new THREE.PointLight(0xff8800, 1.5);
+        innovLight.position.set(-5, 6, 8);
+        innovationGroup.add(innovLight);
+        
+        // --- 3. ИНФРАҚҰРЫЛЫМ (ДОРОГИ, МАШИНЫ) ---
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x2a3a4a, roughness: 0.9 });
+        const lineMat = new THREE.MeshStandardMaterial({ color: 0xffcc44 });
+        
+        // Дороги
+        const road1 = new THREE.Mesh(new THREE.BoxGeometry(8, 0.2, 40), roadMat);
+        road1.position.set(0, 0.1, 12);
+        road1.receiveShadow = true;
+        infraGroup.add(road1);
+        
+        const road2 = new THREE.Mesh(new THREE.BoxGeometry(7, 0.2, 22), roadMat);
+        road2.position.set(-9, 0.1, 2);
+        road2.rotation.y = 0.4;
+        road2.receiveShadow = true;
+        infraGroup.add(road2);
+        
+        const road3 = road2.clone();
+        road3.position.set(9, 0.1, 2);
+        road3.rotation.y = -0.4;
+        infraGroup.add(road3);
+        
+        // Разметка
+        for (let i = -12; i <= 18; i+=4) {
+            const line = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.21, 2.0), lineMat);
+            line.position.set(0, 0.21, i + 12);
+            infraGroup.add(line);
+        }
+        
+        // Фонари
+        function lamp(x, z) {
+            const g = new THREE.Group();
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 4.5), new THREE.MeshStandardMaterial({ color: 0xccccdd, metalness: 0.7 }));
+            pole.position.y = 2.25;
+            pole.castShadow = true;
+            g.add(pole);
+            const lampShade = new THREE.Mesh(new THREE.SphereGeometry(0.6), new THREE.MeshStandardMaterial({ color: 0xffeedd, emissive: new THREE.Color(0xffaa33) }));
+            lampShade.position.y = 4.5;
+            lampShade.castShadow = true;
+            g.add(lampShade);
+            g.position.set(x, 0, z);
+            return g;
+        }
+        infraGroup.add(lamp(5, 5));
+        infraGroup.add(lamp(-5, 8));
+        infraGroup.add(lamp(12, 0));
+        infraGroup.add(lamp(-12, 12));
+        
+        // Машины
+        function car(color, x, z, rot) {
+            const cg = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 4.5), new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.6 }));
+            body.position.y = 0.6;
+            body.castShadow = true;
+            cg.add(body);
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 2.0), new THREE.MeshStandardMaterial({ color: 0xaaccdd, transparent: true, opacity: 0.7 }));
+            cabin.position.set(0, 1.2, -0.3);
+            cabin.castShadow = true;
+            cg.add(cabin);
+            cg.position.set(x, 0.2, z);
+            cg.rotation.y = rot;
+            return cg;
+        }
+        infraGroup.add(car(0xff5533, 3, 22, 0.1));
+        infraGroup.add(car(0x33aaff, -4, 26, -0.15));
+        infraGroup.add(car(0x88dd88, 10, 8, 0.6));
+        infraGroup.add(car(0xdd88cc, -10, -2, -0.5));
+        
+        const infraLabel = createLabel('🛣️ ИНФРАҚҰРЫЛЫМ', '#00cc88', '18px');
+        infraLabel.position.set(0, 3.5, 25);
+        infraGroup.add(infraLabel);
+        
+        // --- ДЕРЕВЬЯ (всегда видны) ---
+        function tree(x, z) {
+            const tg = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 3.5), new THREE.MeshStandardMaterial({ color: 0x7a5a3a }));
+            trunk.position.y = 1.75;
+            trunk.castShadow = true;
+            trunk.receiveShadow = true;
+            tg.add(trunk);
+            const leaf = new THREE.Mesh(new THREE.ConeGeometry(2.0, 3.0, 8), new THREE.MeshStandardMaterial({ color: 0x2d6a4f }));
+            leaf.position.y = 4.0;
+            leaf.castShadow = true;
+            leaf.receiveShadow = true;
+            tg.add(leaf);
+            tg.position.set(x, 0, z);
+            return tg;
+        }
+        scene.add(tree(-18, 8));
+        scene.add(tree(15, -12));
+        scene.add(tree(-14, -14));
+        scene.add(tree(20, 14));
+        
+        // Звезды
+        const starsGeo = new THREE.BufferGeometry();
+        const starsPos = new Float32Array(600 * 3);
+        for (let i = 0; i < 600 * 3; i+=3) {
+            starsPos[i] = (Math.random() - 0.5) * 300;
+            starsPos[i+1] = (Math.random() - 0.5) * 150;
+            starsPos[i+2] = (Math.random() - 0.5) * 300;
+        }
+        starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
+        scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({color: 0xffffff, size: 0.15})));
+        
+        // --- ЛОГИКА ПОЯВЛЕНИЯ С АНИМАЦИЕЙ ---
+        function showGroup(group) {
+            group.visible = true;
+            group.children.forEach(child => {
+                if (child.isMesh || child.isGroup) {
+                    child.scale.set(0, 0, 0);
+                }
+            });
+            
+            let progress = 0;
+            const duration = 1500; // ms
+            const startTime = performance.now();
+            
+            function animateScale() {
+                const now = performance.now();
+                progress = Math.min((now - startTime) / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3); // cubic out
+                
+                group.children.forEach(child => {
+                    if (child.isMesh) {
+                        child.scale.set(ease, ease, ease);
+                    } else if (child.isGroup) {
+                        child.scale.set(ease, ease, ease);
+                    }
+                });
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateScale);
+                }
+            }
+            
+            requestAnimationFrame(animateScale);
+        }
+        
+        // Привязка кнопок
+        document.getElementById('show-industry').addEventListener('click', () => {
+            if (!industryGroup.visible) showGroup(industryGroup);
+            else {
+                // Если уже видно, просто подсветим
+                industryGroup.children.forEach(c => { if (c.isMesh) c.material.emissive?.setHex(0x224466); });
+                setTimeout(() => industryGroup.children.forEach(c => { if (c.isMesh) c.material.emissive?.setHex(0x000000); }), 300);
+            }
+            controls.autoRotate = false;
+            camera.position.set(20, 18, 35);
+            controls.target.set(0, 8, 0);
+            setTimeout(() => controls.autoRotate = true, 4000);
+        });
+        
+        document.getElementById('show-innovation').addEventListener('click', () => {
+            if (!innovationGroup.visible) showGroup(innovationGroup);
+            controls.autoRotate = false;
+            camera.position.set(-18, 16, 25);
+            controls.target.set(-3, 8, 8);
+            setTimeout(() => controls.autoRotate = true, 4000);
+        });
+        
+        document.getElementById('show-infra').addEventListener('click', () => {
+            if (!infraGroup.visible) showGroup(infraGroup);
+            controls.autoRotate = false;
+            camera.position.set(5, 14, 45);
+            controls.target.set(0, 5, 20);
+            setTimeout(() => controls.autoRotate = true, 4000);
+        });
+        
+        // Показать индустрию сразу для красоты
+        setTimeout(() => {
+            showGroup(industryGroup);
+            document.getElementById('loading').style.opacity = '0';
+            setTimeout(() => document.getElementById('loading').style.display = 'none', 1000);
+        }, 500);
+        
+        // --- Анимация ---
+        let clock = new THREE.Clock();
+        function animate() {
+            const time = performance.now() * 0.001;
+            
+            if (innovationGroup.visible) {
+                innovationGroup.children.forEach((child, idx) => {
+                    if (child.isGroup && child.children.length > 2) {
+                        child.rotation.y += 0.01;
+                        child.rotation.x = Math.sin(time * 0.5 + idx) * 0.1;
+                    }
+                });
+                const cubes = innovationGroup.children.find(c => c.isGroup && c.children.length > 4);
+                if (cubes) {
+                    cubes.rotation.y += 0.008;
+                    cubes.position.y = 1.5 + Math.sin(time * 1.5) * 0.5;
+                }
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
